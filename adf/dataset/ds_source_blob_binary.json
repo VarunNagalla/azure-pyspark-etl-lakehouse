@@ -1,0 +1,10 @@
+{
+  "name": "ds_source_blob_binary",
+  "properties": {
+    "linkedServiceName": { "referenceName": "ls_source_blob", "type": "LinkedServiceReference" },
+    "type": "Binary",
+    "typeProperties": {
+      "location": { "type": "AzureBlobStorageLocation", "container": "outbound" }
+    }
+  }
+}
