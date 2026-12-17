@@ -1,0 +1,152 @@
+{
+  "name": "pl_claims_medallion",
+  "properties": {
+    "description": "Daily claims/EHR medallion load: source -> ADLS landing -> bronze -> silver (DQ + SCD2 + de-identification) -> gold. One run per batch date (tumbling window).",
+    "parameters": {
+      "batchDate": { "type": "string", "defaultValue": "2025-01-01" },
+      "tableFormat": { "type": "string", "defaultValue": "delta" }
+    },
+    "variables": {
+      "landingFolder": { "type": "String" }
+    },
+    "activities": [
+      {
+        "name": "Set landing folder",
+        "type": "SetVariable",
+        "typeProperties": {
+          "variableName": "landingFolder",
+          "value": { "value": "@formatDateTime(pipeline().parameters.batchDate, 'yyyy/MM/dd')", "type": "Expression" }
+        }
+      },
+      {
+        "name": "Copy source files to landing",
+        "type": "Copy",
+        "dependsOn": [ { "activity": "Set landing folder", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.01:00:00", "retry": 2, "retryIntervalInSeconds": 60, "secureInput": false, "secureOutput": false },
+        "typeProperties": {
+          "source": {
+            "type": "BinarySource",
+            "storeSettings": {
+              "type": "AzureBlobStorageReadSettings",
+              "recursive": true,
+              "wildcardFolderPath": { "value": "@concat('outbound/', variables('landingFolder'))", "type": "Expression" },
+              "wildcardFileName": "*"
+            }
+          },
+          "sink": {
+            "type": "BinarySink",
+            "storeSettings": { "type": "AzureBlobFSWriteSettings", "copyBehavior": "PreserveHierarchy" }
+          },
+          "enableStaging": false
+        },
+        "inputs": [ { "referenceName": "ds_source_blob_binary", "type": "DatasetReference" } ],
+        "outputs": [ {
+          "referenceName": "ds_adls_landing_binary",
+          "type": "DatasetReference",
+          "parameters": { "folderPath": { "value": "@variables('landingFolder')", "type": "Expression" } }
+        } ]
+      },
+      {
+        "name": "Check landing files",
+        "type": "GetMetadata",
+        "dependsOn": [ { "activity": "Copy source files to landing", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "dataset": {
+            "referenceName": "ds_adls_landing_binary",
+            "type": "DatasetReference",
+            "parameters": { "folderPath": { "value": "@concat('claims/', variables('landingFolder'))", "type": "Expression" } }
+          },
+          "fieldList": [ "exists", "childItems" ]
+        }
+      },
+      {
+        "name": "If claims landed",
+        "type": "IfCondition",
+        "dependsOn": [ { "activity": "Check landing files", "dependencyConditions": [ "Succeeded" ] } ],
+        "typeProperties": {
+          "expression": { "value": "@activity('Check landing files').output.exists", "type": "Expression" },
+          "ifFalseActivities": [
+            {
+              "name": "Fail - no claims file",
+              "type": "Fail",
+              "typeProperties": {
+                "message": { "value": "@concat('No claims files landed for ', pipeline().parameters.batchDate)", "type": "Expression" },
+                "errorCode": "NO_SOURCE_FILES"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "Bronze ingest",
+        "type": "DatabricksSparkPython",
+        "dependsOn": [ { "activity": "If claims landed", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 1, "retryIntervalInSeconds": 120 },
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" },
+        "typeProperties": {
+          "pythonFile": "dbfs:/jobs/lakehouse/run_pipeline.py",
+          "parameters": [
+            "--landing", "abfss://landing@<storage-account>.dfs.core.windows.net",
+            "--lake", "abfss://lakehouse@<storage-account>.dfs.core.windows.net",
+            "--format", "@pipeline().parameters.tableFormat",
+            "--batch-date", "@pipeline().parameters.batchDate",
+            "--layers", "bronze"
+          ],
+          "libraries": [ { "whl": "dbfs:/jobs/lakehouse/lakehouse-1.0.0-py3-none-any.whl" } ]
+        }
+      },
+      {
+        "name": "Silver transform and validate",
+        "type": "DatabricksSparkPython",
+        "dependsOn": [ { "activity": "Bronze ingest", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.02:00:00", "retry": 1, "retryIntervalInSeconds": 120 },
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" },
+        "typeProperties": {
+          "pythonFile": "dbfs:/jobs/lakehouse/run_pipeline.py",
+          "parameters": [
+            "--landing", "abfss://landing@<storage-account>.dfs.core.windows.net",
+            "--lake", "abfss://lakehouse@<storage-account>.dfs.core.windows.net",
+            "--format", "@pipeline().parameters.tableFormat",
+            "--batch-date", "@pipeline().parameters.batchDate",
+            "--layers", "silver"
+          ],
+          "libraries": [ { "whl": "dbfs:/jobs/lakehouse/lakehouse-1.0.0-py3-none-any.whl" } ]
+        }
+      },
+      {
+        "name": "Gold publish",
+        "type": "DatabricksSparkPython",
+        "dependsOn": [ { "activity": "Silver transform and validate", "dependencyConditions": [ "Succeeded" ] } ],
+        "policy": { "timeout": "0.01:00:00", "retry": 1, "retryIntervalInSeconds": 120 },
+        "linkedServiceName": { "referenceName": "ls_databricks", "type": "LinkedServiceReference" },
+        "typeProperties": {
+          "pythonFile": "dbfs:/jobs/lakehouse/run_pipeline.py",
+          "parameters": [
+            "--landing", "abfss://landing@<storage-account>.dfs.core.windows.net",
+            "--lake", "abfss://lakehouse@<storage-account>.dfs.core.windows.net",
+            "--format", "@pipeline().parameters.tableFormat",
+            "--batch-date", "@pipeline().parameters.batchDate",
+            "--layers", "gold"
+          ],
+          "libraries": [ { "whl": "dbfs:/jobs/lakehouse/lakehouse-1.0.0-py3-none-any.whl" } ]
+        }
+      },
+      {
+        "name": "Alert on failure",
+        "type": "WebActivity",
+        "dependsOn": [
+          { "activity": "Silver transform and validate", "dependencyConditions": [ "Failed" ] }
+        ],
+        "typeProperties": {
+          "method": "POST",
+          "url": { "value": "@pipeline().globalParameters.alertLogicAppUrl", "type": "Expression" },
+          "body": {
+            "value": "@json(concat('{\"pipeline\":\"', pipeline().Pipeline, '\",\"runId\":\"', pipeline().RunId, '\",\"batchDate\":\"', pipeline().parameters.batchDate, '\"}'))",
+            "type": "Expression"
+          }
+        }
+      }
+    ],
+    "annotations": [ "medallion", "synthetic-data" ]
+  }
+}
