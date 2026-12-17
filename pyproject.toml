@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lakehouse"
+version = "1.0.0"
+description = "PySpark medallion ETL (bronze/silver/gold) for synthetic healthcare claims, with SCD2 and data-quality checks"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Varun Nagalla" }]
+requires-python = ">=3.9"
+dependencies = ["pyspark>=3.4,<4"]
+
+[project.optional-dependencies]
+delta = ["delta-spark>=3.0,<4"]
+dev = ["pytest>=7", "matplotlib>=3.7", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E402"]

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local data (regenerate with scripts/run_local.sh)
+data/
+spark-warehouse/
+metastore_db/
+derby.log
+*.crc
+
+# Secrets / local config
+.env
+*.env
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+images/
