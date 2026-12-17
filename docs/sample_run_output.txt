@@ -1,0 +1,64 @@
+== Row counts
+bronze.claims                        1,215
+silver.claims                        1,200
+silver.quarantine_claims                15
+silver.dim_member_scd2                 329
+silver.encounters                      300
+silver.encounter_diagnoses             586
+gold.fact_claim                      1,200
+gold.agg_claims_monthly_by_plan         15
+gold.agg_provider                       40
+
+== Data-quality metrics (silver.dq_metrics)
++----------+-----------------------------+-----------+----------+----------+
+|table_name|rule                         |failed_rows|total_rows|batch_date|
++----------+-----------------------------+-----------+----------+----------+
+|claims    |allowed_amount<=billed_amount|1          |405       |2025-01-01|
+|claims    |allowed_values:claim_status  |1          |405       |2025-01-01|
+|claims    |duplicate:claim_id+claim_line|1          |405       |2025-01-01|
+|claims    |non_negative:billed_amount   |1          |405       |2025-01-01|
+|claims    |not_null:member_key          |1          |405       |2025-01-01|
+|claims    |orphan:member_key            |1          |405       |2025-01-01|
+|claims    |allowed_amount<=billed_amount|1          |405       |2025-01-02|
+|claims    |allowed_values:claim_status  |1          |405       |2025-01-02|
+|claims    |duplicate:claim_id+claim_line|1          |405       |2025-01-02|
+|claims    |non_negative:billed_amount   |1          |405       |2025-01-02|
+|claims    |not_null:member_key          |1          |405       |2025-01-02|
+|claims    |orphan:member_key            |1          |405       |2025-01-02|
+|claims    |allowed_amount<=billed_amount|1          |405       |2025-01-03|
+|claims    |allowed_values:claim_status  |1          |405       |2025-01-03|
+|claims    |duplicate:claim_id+claim_line|1          |405       |2025-01-03|
+|claims    |non_negative:billed_amount   |1          |405       |2025-01-03|
+|claims    |not_null:member_key          |1          |405       |2025-01-03|
+|claims    |orphan:member_key            |1          |405       |2025-01-03|
++----------+-----------------------------+-----------+----------+----------+
+
+== SCD2 history for one member whose plan changed
++-----------------+---------+----+--------------+------------+----------+
+|member_key_prefix|plan_name|zip3|effective_from|effective_to|is_current|
++-----------------+---------+----+--------------+------------+----------+
+|3f3c4390560a     |PPO Gold |463 |2025-01-01    |2025-01-01  |false     |
+|3f3c4390560a     |HMO Basic|463 |2025-01-02    |9999-12-31  |true      |
++-----------------+---------+----+--------------+------------+----------+
+
+== gold.agg_claims_monthly_by_plan
++-------------+------------------+------+-------------------+-------------+--------------+-----------+-----------+
+|service_month|plan_at_service   |claims|members_with_claims|billed_amount|allowed_amount|paid_amount|denial_rate|
++-------------+------------------+------+-------------------+-------------+--------------+-----------+-----------+
+|2024-11-01   |HMO Basic         |88    |50                 |30325.14     |20621.17      |12357.86   |0.17       |
+|2024-11-01   |Medicaid Managed  |56    |33                 |15507.58     |10136.02      |6854.81    |0.125      |
+|2024-11-01   |Medicare Advantage|80    |49                 |28542.44     |19596.02      |11503.95   |0.188      |
+|2024-11-01   |PPO Gold          |63    |37                 |16002.76     |11028.77      |6275.14    |0.175      |
+|2024-11-01   |PPO Silver        |66    |36                 |20829.77     |13903.05      |8335.59    |0.182      |
+|2024-12-01   |HMO Basic         |191   |66                 |56406.57     |39302.93      |22377.48   |0.168      |
+|2024-12-01   |Medicaid Managed  |126   |46                 |34891.78     |22690.38      |9291.36    |0.143      |
+|2024-12-01   |Medicare Advantage|213   |71                 |57889.11     |38776.30      |22838.71   |0.183      |
+|2024-12-01   |PPO Gold          |151   |53                 |47696.28     |32694.05      |21428.47   |0.119      |
+|2024-12-01   |PPO Silver        |138   |48                 |40170.24     |26368.41      |15282.39   |0.21       |
+|2025-01-01   |HMO Basic         |6     |6                  |1020.47      |773.33        |512.04     |0.167      |
+|2025-01-01   |Medicaid Managed  |8     |7                  |4435.41      |3013.33       |2671.17    |0.0        |
+|2025-01-01   |Medicare Advantage|6     |6                  |2183.90      |1312.24       |640.24     |0.333      |
+|2025-01-01   |PPO Gold          |2     |2                  |251.89       |186.31        |173.86     |0.0        |
+|2025-01-01   |PPO Silver        |6     |6                  |698.37       |410.68        |364.35     |0.0        |
++-------------+------------------+------+-------------------+-------------+--------------+-----------+-----------+
+
