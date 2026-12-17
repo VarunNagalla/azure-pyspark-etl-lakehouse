@@ -1,0 +1,10 @@
+{
+  "name": "ls_adls_gen2",
+  "properties": {
+    "description": "ADLS Gen2 lakehouse account. Authenticates with the factory's system-assigned managed identity (no keys stored).",
+    "type": "AzureBlobFS",
+    "typeProperties": {
+      "url": "https://<storage-account>.dfs.core.windows.net"
+    }
+  }
+}

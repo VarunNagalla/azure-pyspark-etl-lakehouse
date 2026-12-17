@@ -1,0 +1,11 @@
+{
+  "name": "ls_source_blob",
+  "properties": {
+    "description": "Upstream drop zone (Blob). Managed identity with Storage Blob Data Reader.",
+    "type": "AzureBlobStorage",
+    "typeProperties": {
+      "serviceEndpoint": "https://<source-account>.blob.core.windows.net",
+      "accountKind": "StorageV2"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "ls_databricks",
+  "properties": {
+    "description": "Databricks job cluster. Managed-identity auth; the hash salt is read inside the job from a Key Vault-backed secret scope, never passed as a parameter.",
+    "type": "AzureDatabricks",
+    "typeProperties": {
+      "domain": "https://<workspace>.azuredatabricks.net",
+      "authentication": "MSI",
+      "workspaceResourceId": "/subscriptions/<subscription-id>/resourceGroups/<rg>/providers/Microsoft.Databricks/workspaces/<workspace>",
+      "newClusterVersion": "14.3.x-scala2.12",
+      "newClusterNumOfWorker": "2",
+      "newClusterNodeType": "Standard_DS3_v2",
+      "newClusterSparkEnvVars": {
+        "LAKEHOUSE_HASH_SALT": "{{secrets/lakehouse-kv/hash-salt}}"
+      }
+    }
+  }
+}
