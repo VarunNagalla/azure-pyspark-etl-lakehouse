@@ -1,0 +1,20 @@
+{
+  "name": "tr_daily_tumbling",
+  "properties": {
+    "type": "TumblingWindowTrigger",
+    "typeProperties": {
+      "frequency": "Hour",
+      "interval": 24,
+      "startTime": "2025-01-01T06:00:00Z",
+      "delay": "00:00:00",
+      "maxConcurrency": 1,
+      "retryPolicy": { "count": 2, "intervalInSeconds": 300 }
+    },
+    "pipeline": {
+      "pipelineReference": { "referenceName": "pl_claims_medallion", "type": "PipelineReference" },
+      "parameters": {
+        "batchDate": "@formatDateTime(trigger().outputs.windowStartTime, 'yyyy-MM-dd')"
+      }
+    }
+  }
+}
